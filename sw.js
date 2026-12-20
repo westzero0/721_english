@@ -1,5 +1,5 @@
 // Offline cache for the standalone (GitHub Pages) build. Bump CACHE when files change.
-const CACHE = 'ngsl721-v3';
+const CACHE = 'ngsl721-v4';
 const FILES = ['./', 'index.html', 'css/app.css', 'js/words.js', 'js/app.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png'];
 
 self.addEventListener('install', (e) => {

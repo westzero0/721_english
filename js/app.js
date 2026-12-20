@@ -179,13 +179,17 @@
     } catch (e) { /* no voice */ }
   }
   function speak(text) {
+    if (!canSpeak()) {
+      toast('이 브라우저는 발음 재생을 지원하지 않아요. 사파리나 크롬에서 열어주세요.');
+      return;
+    }
     if (claudeTts) { claudeTts.speak(text, { language: 'en' }).catch(function () { browserSpeak(text); }); return; }
     browserSpeak(text);
   }
   function canSpeak() { return !!claudeTts || 'speechSynthesis' in window; }
   var SPK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
   function spkBtn(w) {
-    return canSpeak() ? '<button class="speak" data-act="speak" data-w="' + esc(w) + '" aria-label="' + esc(w) + ' 발음 듣기">' + SPK + '</button>' : '';
+    return '<button class="speak" data-act="speak" data-w="' + esc(w) + '" aria-label="' + esc(w) + ' 발음 듣기">' + SPK + '</button>';
   }
 
   // ───────── cloud copy (Claude artifact only) ─────────
