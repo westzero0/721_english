@@ -1,0 +1,15 @@
+{
+  "name": "NGSL 721 단어 체크",
+  "short_name": "NGSL 721",
+  "description": "회화에서 제일 많이 쓰는 영어 단어 721개를 24일 동안 익히는 학습 앱",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eef1ec",
+  "theme_color": "#2143d8",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
