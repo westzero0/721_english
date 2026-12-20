@@ -297,14 +297,21 @@
       m.push({ done: false, t: '종합 테스트로 점검하기', d: '721개에서 30문제', act: 'quiz-all' });
     }
     var left = Math.max(0, GOAL - s.todayCount);
+    var next = m.filter(function (x) { return !x.done && x.act; })[0];
     return top('Lv.' + s.level + ' · ' + state.xp + ' XP') +
       '<section class="stack">' + head +
       '<p class="muted">' + (left ? '오늘 ' + left + '개만 더 하면 연속 기록이 이어져요.' : '오늘 목표를 채웠어요. 연속 ' + s.streak + '일째예요.') + '</p></section>' +
       '<div class="hero-stats">' +
         '<div><div class="num">' + s.streak + '<small>일</small></div><div class="lbl">연속 학습</div></div>' +
-        '<div><div class="num">' + Math.min(s.todayCount, 999) + '<small> / ' + GOAL + '</small></div><div class="lbl">오늘 한 개수</div></div>' +
+        '<div><div class="num">' + Math.min(s.todayCount, 999) + '<small>개</small></div><div class="lbl">오늘 학습</div></div>' +
         '<div><div class="num">' + s.got + '<small> / ' + TOTAL + '</small></div><div class="lbl">아는 단어</div></div>' +
       '</div>' +
+      (s.seen === 0 && !state.tests.length ? '<div class="card stack"><h2 class="h2">처음이라면 이렇게 하세요</h2><ol class="howto">' +
+        '<li><b>걸러내기</b> 단어를 보고 뜻이 바로 떠오르는지만 답해요. 외울 필요 없어요.</li>' +
+        '<li><b>복습</b> 안 떠오른 단어만 카드로 다시 나와요.</li>' +
+        '<li><b>테스트</b> 섹션 테스트 ' + PASS + '점을 넘기면 그날 진도가 끝나요.</li></ol>' +
+        '<button class="btn primary block" data-act="sort" data-sec="' + SECS[0] + '">A 섹션부터 시작하기</button></div>'
+        : next ? '<button class="btn primary block" data-act="' + next.act + '" data-sec="' + (next.sec || '') + '">이어서 하기 · ' + next.t.replace(/ \d+점 넘기$/, '') + '</button>' : '') +
       '<section class="stack"><h2 class="h2">오늘 할 일</h2><div class="missions">' +
       m.map(function (x) {
         return '<button class="mission' + (x.done ? ' done' : '') + '"' + (x.act ? ' data-act="' + x.act + '" data-sec="' + (x.sec || '') + '"' : ' disabled') + '>' +
@@ -329,7 +336,9 @@
       '<p class="muted">단어를 보고 한국어 뜻이 바로 안 떠오르면 체크하세요. 체크한 단어만 복습 카드로 다시 나와요.</p></section>' +
       '<div class="card stack"><div class="topline"><h2 class="h2">복습 카드</h2><span class="pill ' + (s.due.length ? 'mk' : '') + '">오늘 ' + s.due.length + '장</span></div>' +
       '<p class="small muted">체크 ' + s.checked + '개 · 복습을 마친 단어 ' + s.mastered + '개. 맞힐수록 1일, 2일, 4일, 7일, 14일 뒤에 다시 나와요.</p>' +
-      '<button class="btn primary block" data-act="review"' + (s.due.length ? '' : ' disabled') + '>' + (s.due.length ? '복습 시작' : '오늘 볼 카드가 없어요') + '</button></div>' +
+      (s.due.length ? '<button class="btn primary block" data-act="review">복습 시작</button>'
+        : s.checked ? '<button class="btn block" data-act="practice">체크한 단어 미리 연습하기</button><p class="small muted">오늘 볼 카드는 다 봤어요. 연습은 복습 일정을 바꾸지 않아요.</p>'
+        : '<button class="btn block" disabled>체크한 단어가 아직 없어요</button>') + '</div>' +
       '<section class="stack"><h2 class="h2">섹션 24개</h2><div class="sec-list">' + SECS.map(function (L) {
         var p = s.per[L];
         return '<button class="sec-row" data-act="sec" data-sec="' + L + '"><span class="L">' + L + '</span><span class="grow"><span class="meta"><span>' + p.seen + ' / ' + p.total + '개 확인</span><span>' + (p.checked ? '체크 ' + p.checked : '') + '</span></span>' + bar(p.seen - p.checked, p.total, p.checked) + '</span>' +
@@ -489,7 +498,7 @@
     if (!m.pick) {
       body += '<p class="ask">한국어 뜻이 바로 떠오르나요?</p></div>' +
         '<div class="btn-row"><button class="btn mark" data-act="sort-check">안 떠올라요</button><button class="btn primary" data-act="sort-know" data-focus>바로 떠올라요</button></div>' +
-        '<p class="small muted" style="text-align:center">키보드: ← 안 떠올라요 · → 바로 떠올라요</p>';
+        '<p class="small muted kbd" style="text-align:center">키보드: ← 안 떠올라요 · → 바로 떠올라요</p>';
     } else {
       body += '<span class="verdict ' + m.pick + '">' + (m.pick === 'c' ? '체크했어요' : '아는 단어') + '</span>' +
         '<p class="ko">' + esc(x.ko) + '</p><p class="def">' + esc(x.def) + '</p></div>' +
@@ -505,19 +514,24 @@
     if (!due.length) return;
     mode = { type: 'review', q: due.map(function (x) { return { x: x }; }), i: 0, show: false, ok: 0, no: 0 };
   }
+  function startPractice() {
+    var q = shuffle(WORDS.filter(function (x) { return statusOf(x.w) === 'c'; })).slice(0, 30);
+    if (!q.length) return;
+    mode = { type: 'review', practice: true, q: q.map(function (x) { return { x: x }; }), i: 0, show: false, ok: 0, no: 0 };
+  }
   MODES.review = function () {
     var m = mode;
     if (m.i >= m.q.length) {
-      var more = stats().due.length;
+      var more = m.practice ? 0 : stats().due.length;
       return '<div class="sess-top"><button class="close" data-act="close" aria-label="닫기">×</button><span class="eyebrow grow">복습</span></div>' +
-        '<section class="stack"><h1 class="h1">복습 <span class="hl">끝</span></h1><p class="muted">기억난 카드 ' + m.ok + '장, 다시 볼 카드 ' + m.no + '장. 다시 볼 카드는 내일 또 나와요.</p></section>' +
+        '<section class="stack"><h1 class="h1">복습 <span class="hl">끝</span></h1><p class="muted">기억난 카드 ' + m.ok + '장, 다시 볼 카드 ' + m.no + '장. ' + (m.practice ? '연습이라 복습 일정은 그대로예요.' : '다시 볼 카드는 내일 또 나와요.') + '</p></section>' +
         '<div class="btn-col">' + (more ? '<button class="btn primary" data-act="review">남은 ' + more + '장 이어서 보기</button>' : '') +
         '<button class="btn' + (more ? '' : ' primary') + '" data-act="home">오늘 화면으로</button></div>';
     }
     var c = m.q[m.i], x = c.x, r = state.w[x.w] || {};
     var body = '<div class="flash"><span class="word"><span class="hl">' + esc(x.w) + '</span></span>' + spkBtn(x.w);
     if (!m.show) {
-      body += '<p class="ask">뜻을 떠올린 다음 확인하세요' + (c.again ? ' (다시 보기)' : ' · ' + (r.b || 1) + ' / 5단계') + '</p></div>' +
+      body += '<p class="ask">뜻을 떠올린 다음 확인하세요' + (c.again ? ' (다시 보기)' : m.practice ? ' (연습)' : ' · ' + (r.b || 1) + ' / 5단계') + '</p></div>' +
         '<button class="btn primary block" data-act="rev-show" data-focus>뜻 보기</button>';
     } else {
       body += '<p class="ko">' + esc(x.ko) + '</p><p class="def">' + esc(x.def) + '</p>' + noteField(x.w) + '</div>' +
@@ -597,11 +611,15 @@
         '<button class="btn' + (m.missed.length ? '' : ' primary') + '" data-act="quiz-again">다시 보기</button><button class="btn ghost" data-act="home">오늘 화면으로</button></div>';
     }
     var q = m.qs[m.i], x = q.x, a = m.ans, h = sessTop(m.i, m.qs.length);
+    if (m.quit) {
+      return h + '<div class="card stack"><h2 class="h2">테스트를 그만둘까요?</h2><p class="muted">지금 나가면 이번 점수는 기록되지 않아요. 틀린 단어 체크는 남아 있어요.</p>' +
+        '<div class="btn-row"><button class="btn" data-act="quit-yes">그만두기</button><button class="btn primary" data-act="quit-no" data-focus>계속 풀기</button></div></div>';
+    }
     if (q.type === 'listen' && m.spoken !== m.i) { m.spoken = m.i; setTimeout(function () { speak(x.w); }, 250); }
     h += '<div class="flash" style="min-height:170px">';
     if (q.type === 'ko') h += '<p class="ask">이 단어의 뜻은?</p><span class="word">' + esc(x.w) + '</span>' + spkBtn(x.w);
     if (q.type === 'def') h += '<p class="ask">이 설명에 맞는 단어는?</p><p class="prompt">' + esc(maskDef(x)) + '</p>';
-    if (q.type === 'listen') h += '<p class="ask">듣고 뜻을 고르세요</p>' + spkBtn(x.w) + (a ? '<span class="word">' + esc(x.w) + '</span>' : '<p class="small muted">스피커를 누르면 다시 들려요</p>');
+    if (q.type === 'listen') h += '<p class="ask">듣고 뜻을 고르세요</p>' + spkBtn(x.w) + (a ? '<span class="word">' + esc(x.w) + '</span>' : '<p class="small muted">스피커를 누르면 다시 들려요</p><button class="btn ghost small" data-act="q-nosound">소리가 안 나요, 글자로 볼게요</button>');
     if (q.type === 'type') h += '<p class="ask">영어 단어를 직접 써보세요</p><p class="ko">' + esc(x.ko) + '</p><p class="def">' + esc(maskDef(x)) + '</p><p class="hint" aria-label="첫 글자 ' + esc(x.w[0]) + ', ' + x.w.length + '글자">' + esc(x.w[0]) + new Array(x.w.length).join(' _') + '</p>';
     h += '</div>';
     if (q.opts) {
@@ -624,7 +642,14 @@
   // ───────── actions ─────────
   var ACT = {
     speak: function (d) { speak(d.w); return false; },
-    close: function () { mode = null; },
+    close: function () {
+      var m = mode;
+      if (m && m.type === 'quiz' && !m.done && !m.quit && (m.i > 0 || m.ans)) { m.quit = true; return; }
+      mode = null;
+    },
+    'quit-no': function () { mode.quit = false; },
+    'quit-yes': function () { mode = null; },
+    'q-nosound': function () { var q = mode.qs[mode.i]; if (mode.ans) return false; q.type = 'ko'; },
     home: function () { go('today'); return false; },
     sec: function (d) { mode = { type: 'sec', sec: d.sec }; },
     'sec-words': function (d) { wordsUI.sec = d.sec; wordsUI.filter = 'all'; wordsUI.q = ''; go('words'); return false; },
@@ -640,21 +665,22 @@
     },
     'sort-next': function () { mode.i++; mode.pick = null; },
     review: function () { startReview(); if (!mode || mode.type !== 'review') { go('study'); return false; } },
+    practice: function () { startPractice(); if (!mode) return false; },
     'rev-show': function () { mode.show = true; },
     'rev-ok': function () {
       var m = mode, c = m.q[m.i], r = rec(c.x.w);
-      if (!c.again) {
+      if (!c.again) m.ok++;
+      if (!c.again && !m.practice) {
         r.b = (r.b || 1) + 1;
         if (r.b > 5) { r.s = 'm'; delete r.b; delete r.d; } else r.d = today() + GAPS[r.b];
-        m.ok++;
       }
       m.i++; m.show = false; bump(1, 2);
     },
     'rev-no': function () {
       var m = mode, c = m.q[m.i], r = rec(c.x.w);
-      r.s = 'c'; r.b = 1; r.d = today() + 1;
-      if (!c.again) { m.no++; m.q.push({ x: c.x, again: true }); }
-      else m.q.push({ x: c.x, again: true });
+      if (!m.practice) { r.s = 'c'; r.b = 1; r.d = today() + 1; }
+      if (!c.again) m.no++;
+      m.q.push({ x: c.x, again: true });
       m.i++; m.show = false; bump(1, 1);
     },
     'quiz-sec': function (d) { startQuiz('sec', d.sec); },
@@ -698,6 +724,8 @@
     if (fn(el.dataset) === false) return;
     render();
     main.scrollTop = !mode && !wasMode ? keep : 0;
+    var f = mode && main.querySelector('[data-focus]');
+    if (f) f.scrollIntoView({ block: 'nearest' });
   });
   document.addEventListener('submit', function (e) {
     e.preventDefault();
@@ -707,6 +735,8 @@
     var x = mode.qs[mode.i].x, hit = byWord[v];
     answer(v === x.w.toLowerCase() || !!(hit && hit.ko === x.ko), v);
     render();
+    var f = main.querySelector('[data-focus]');
+    if (f) f.scrollIntoView({ block: 'nearest' });
   });
   document.addEventListener('input', function (e) {
     var t = e.target;
