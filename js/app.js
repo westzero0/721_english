@@ -442,7 +442,7 @@
       '<details class="card flat"' + (ask ? ' open' : '') + '><summary>백업과 초기화</summary><div class="stack">' +
         '<p class="small muted">' + sync + '</p>' +
         '<div class="note"><label for="backup">백업 데이터</label><textarea id="backup" placeholder="가져올 백업을 여기에 붙여넣으세요" spellcheck="false"></textarea></div>' +
-        '<div class="btn-row"><button class="btn small" data-act="export">내 기록 복사</button><button class="btn small" data-act="import">붙여넣은 백업 불러오기</button></div>' +
+        '<div class="btn-row"><button class="btn small" data-act="export">내 기록 복사</button><button class="btn small" data-act="import">백업 불러오기</button></div>' +
         (ask === 'reset'
           ? '<p class="small"><b>모든 기록을 지울까요?</b> 되돌릴 수 없어요.</p><div class="btn-row"><button class="btn small" data-act="reset-no">취소</button><button class="btn small" style="border-color:var(--bad);color:var(--bad)" data-act="reset-yes">전부 지우기</button></div>'
           : '<button class="btn small ghost" data-act="reset">처음부터 다시 시작</button>') +
@@ -502,7 +502,7 @@
     } else {
       body += '<span class="verdict ' + m.pick + '">' + (m.pick === 'c' ? '체크했어요' : '아는 단어') + '</span>' +
         '<p class="ko">' + esc(x.ko) + '</p><p class="def">' + esc(x.def) + '</p></div>' +
-        '<div class="btn-row">' + (m.pick === 'k' ? '<button class="btn" data-act="sort-flip">뜻이 달랐어요, 체크</button>' : '<button class="btn" data-act="sort-flip">알던 단어예요</button>') +
+        '<div class="btn-row">' + (m.pick === 'k' ? '<button class="btn" data-act="sort-flip">체크할게요</button>' : '<button class="btn" data-act="sort-flip">알던 단어예요</button>') +
         '<button class="btn primary" data-act="sort-next" data-focus>다음</button></div>';
     }
     return sessTop(m.i, m.q.length) + body;

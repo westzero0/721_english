@@ -315,3 +315,11 @@ details.card[open] summary { margin-bottom: 12px; }
 .w-main .box { position: relative; }
 .w-main .box::before { content: ""; position: absolute; inset: -11px; }
 details.card summary { padding: 8px 0; margin: -8px 0; }
+
+/* line breaks: no one-word last lines, no buttons splitting mid-word */
+p, li, cite, summary, .ds, .lbl, .btn, .mission .t { text-wrap: balance; }
+.type-row .field { flex: 1; min-width: 0; }
+.type-row .btn { flex: none; white-space: nowrap; }
+.pill, .count, .w-tag, .hero-stats .num, .tile .num { white-space: nowrap; }
+#toast { opacity: 0; visibility: hidden; transition: transform .25s, opacity .25s, visibility .25s; }
+#toast.show { opacity: 1; visibility: visible; }
