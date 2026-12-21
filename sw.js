@@ -1,5 +1,5 @@
 // Offline cache for the standalone (GitHub Pages) build. Bump CACHE when files change.
-const CACHE = 'ngsl721-v4';
+const CACHE = 'ngsl721-v5';
 const FILES = ['./', 'index.html', 'css/app.css', 'js/words.js', 'js/app.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png'];
 
 self.addEventListener('install', (e) => {
@@ -20,7 +20,7 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(
     fetch(e.request)
       .then((res) => {
-        if (res.ok || res.type === 'opaque') {
+        if (res.status === 200 || res.type === 'opaque') {
           const copy = res.clone();
           caches.open(CACHE).then((c) => c.put(e.request, copy));
         }
