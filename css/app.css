@@ -344,3 +344,66 @@ p, li, cite, summary, .ds, .lbl, .btn, .mission .t { text-wrap: balance; }
 .w-more .ex { align-items: flex-start; text-align: left; margin-bottom: 10px; }
 .feedback .ex { margin-top: 10px; background: var(--card); }
 .flash .prompt.en { font-family: var(--font-display); font-size: 22px; }
+
+/* ── polish: thumb-zone actions, tactile edges, quieter states ── */
+:root { --edge: var(--ink); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --edge: rgba(0, 0, 0, .7); } }
+:root[data-theme="dark"] { --edge: rgba(0, 0, 0, .7); }
+
+/* session actions stay pinned to the bottom edge, so the answer buttons never move between cards */
+.act {
+  position: sticky; bottom: -28px; z-index: 2; margin-top: auto; margin-bottom: -28px;
+  padding: 14px 0 calc(16px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(transparent, var(--paper) 14px);
+}
+.act .kbd { text-align: center; margin-top: 10px; }
+
+/* buttons read as pressable: a hard ink edge that sinks on press */
+.btn, .choice { box-shadow: 0 2px 0 var(--edge); transition: transform .08s, box-shadow .08s, background-color .12s, border-color .12s; }
+.btn:active, .choice:not([disabled]):active { transform: translateY(2px); box-shadow: 0 0 0 var(--edge); }
+.btn.ghost, .btn.small, .btn[disabled], .choice[disabled] { box-shadow: none; }
+.btn.small:active { transform: translateY(1px); }
+@media (hover: hover) and (pointer: fine) {
+  .btn:not(.primary):not(.mark):not([disabled]):hover, .choice:not([disabled]):hover, .chip:hover, .speak:hover, .close:hover { border-color: var(--pen); }
+  .choice:not([disabled]):hover { background: var(--pen-soft); }
+  .btn.primary:hover, .btn.mark:hover { filter: brightness(1.06); }
+  .mission:hover, .sec-row:hover { background: var(--pen-soft); }
+  .track button:hover { border-color: var(--ink); }
+}
+.speak:active, .close:active, .chip:active, .track button:active { transform: scale(.94); }
+.speak, .close, .chip, .track button { transition: transform .08s, border-color .12s; }
+.choice.right .k { color: var(--good); }
+.choice.wrong .k { color: var(--bad); }
+.feedback { border: 1.5px solid transparent; }
+.feedback.ok { border-color: var(--good); }
+.feedback.no { border-color: var(--bad); }
+
+/* recording is an invitation, not an error: neutral button with a red dot */
+.btn.rec { border-color: var(--line); color: var(--ink); }
+.btn.rec::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--bad); flex: none; }
+.btn.rec.on { background: var(--bad); border-color: var(--bad); color: var(--card); }
+.btn.rec.on::before { background: currentColor; animation: blink 1s ease-in-out infinite; }
+@keyframes blink { 50% { opacity: .25; } }
+
+/* fields light up in pen blue when you write in them */
+.field:focus, .note textarea:focus { outline: none; border-color: var(--pen); box-shadow: 0 0 0 3px var(--pen-soft); }
+::placeholder { color: var(--muted); opacity: .75; }
+
+/* badges still to earn look pencilled in */
+.badge { border-style: dashed; opacity: .6; }
+.badge.on { border-style: solid; box-shadow: 0 2px 0 var(--edge); }
+
+#tabs a[aria-current="page"] svg { stroke-width: 2.2; }
+#main { scrollbar-width: thin; }
+
+/* wider screens: the column sits on the desk like a notebook page */
+@media (min-width: 620px) {
+  body { background: color-mix(in srgb, var(--paper) 90%, var(--ink)); }
+  #app { background: var(--paper); border-inline: 1.5px solid var(--line); }
+}
+@media (prefers-reduced-motion: reduce) { .btn.rec.on::before { animation: none; } .choice, .speak, .close, .chip, .track button { transition: none; } }
+
+/* toast floats above the pinned actions and keeps one dark look in both themes */
+#toast { bottom: calc(108px + env(safe-area-inset-bottom, 0px)); background: #131b33; color: #fff; border: 1.5px solid rgba(255, 255, 255, .18); }
+#toast b { color: #ffe04a; }
+.act { background: linear-gradient(transparent, var(--paper) 22px); padding-top: 22px; }

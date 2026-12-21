@@ -584,12 +584,12 @@
     var body = '<div class="flash"><div class="row"><span class="word">' + (m.pick === 'c' ? '<span class="hl">' + esc(x.w) + '</span>' : esc(x.w)) + '</span></div>' + spkRow(x.w);
     if (!m.pick) {
       body += '<p class="ask">한국어 뜻이 바로 떠오르나요?</p></div>' +
-        '<div class="btn-row"><button class="btn mark" data-act="sort-check">안 떠올라요</button><button class="btn primary" data-act="sort-know" data-focus>바로 떠올라요</button></div>' +
-        '<p class="small muted kbd" style="text-align:center">키보드: ← 안 떠올라요 · → 바로 떠올라요</p>';
+        '<div class="act"><div class="btn-row"><button class="btn mark" data-act="sort-check">안 떠올라요</button><button class="btn primary" data-act="sort-know" data-focus>바로 떠올라요</button></div>' +
+        '<p class="small muted kbd">키보드: ← 안 떠올라요 · → 바로 떠올라요</p></div>';
     } else {
       body += '<span class="verdict ' + m.pick + '">' + (m.pick === 'c' ? '체크했어요' : '아는 단어') + '</span>' +
         '<p class="ko">' + esc(x.ko) + '</p><p class="def">' + esc(x.def) + '</p>' + exHtml(x) + '</div>' +
-        '<div class="btn-row">' + (m.pick === 'k' ? '<button class="btn" data-act="sort-flip">체크할게요</button>' : '<button class="btn" data-act="sort-flip">알던 단어예요</button>') +
+        '<div class="act btn-row">' + (m.pick === 'k' ? '<button class="btn" data-act="sort-flip">체크할게요</button>' : '<button class="btn" data-act="sort-flip">알던 단어예요</button>') +
         '<button class="btn primary" data-act="sort-next" data-focus>다음</button></div>';
     }
     return sessTop(m.i, m.q.length) + body;
@@ -622,16 +622,16 @@
     if (!m.show && say) {
       body += '<p class="ko big">' + esc(x.ko) + '</p><p class="def">' + esc(maskDef(x)) + '</p>' +
         '<p class="ask">영어로 소리 내어 말한 다음 확인하세요' + tag + '</p></div>' +
-        '<button class="btn primary block" data-act="rev-show" data-focus>영어 보기</button>';
+        '<div class="act"><button class="btn primary block" data-act="rev-show" data-focus>영어 보기</button></div>';
     } else if (!m.show) {
       body += '<span class="word"><span class="hl">' + esc(x.w) + '</span></span>' + spkRow(x.w) +
         '<p class="ask">뜻을 떠올린 다음 확인하세요' + tag + '</p></div>' +
-        '<button class="btn primary block" data-act="rev-show" data-focus>뜻 보기</button>';
+        '<div class="act"><button class="btn primary block" data-act="rev-show" data-focus>뜻 보기</button></div>';
     } else {
       body += '<span class="word"><span class="hl">' + esc(x.w) + '</span></span>' + spkRow(x.w) +
         '<p class="ko">' + esc(x.ko) + '</p><p class="def">' + esc(x.def) + '</p>' + exHtml(x) +
         (canRecord ? '<div class="recbox" id="recbox">' + recHtml() + '</div>' : '') + noteField(x.w) + '</div>' +
-        '<div class="btn-row"><button class="btn mark" data-act="rev-no">아직이에요</button><button class="btn primary" data-act="rev-ok">기억났어요</button></div>';
+        '<div class="act btn-row"><button class="btn mark" data-act="rev-no">아직이에요</button><button class="btn primary" data-act="rev-ok">기억났어요</button></div>';
     }
     return sessTop(m.i, m.q.length) + body;
   };
@@ -732,7 +732,7 @@
     if (a) {
       h += '<div class="feedback ' + (a.ok ? 'ok' : 'no') + '" role="status"><b>' + (a.ok ? '정답이에요' : '아쉬워요') + '</b>' +
         (q.type === 'type' && !a.ok && a.picked ? ' · 내가 쓴 답: ' + esc(a.picked) : '') + '<br><b class="w">' + esc(x.w) + '</b> — ' + esc(x.ko) + '<br><span class="small muted"><i>' + esc(x.def) + '</i></span>' + exHtml(x) + '</div>' +
-        '<button class="btn primary block" data-act="q-next" data-focus>' + (m.i + 1 >= m.qs.length ? '결과 보기' : '다음 문제') + '</button>';
+        '<div class="act"><button class="btn primary block" data-act="q-next" data-focus>' + (m.i + 1 >= m.qs.length ? '결과 보기' : '다음 문제') + '</button></div>';
     }
     return h;
   };
