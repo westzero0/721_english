@@ -333,3 +333,14 @@ p, li, cite, summary, .ds, .lbl, .btn, .mission .t { text-wrap: balance; }
 .btn.rec.on { background: var(--bad); color: var(--card); }
 .flash .ko.big { font-size: 30px; line-height: 1.3; }
 .card .chips { flex-wrap: wrap; }
+
+/* example sentence */
+.ex { width: 100%; background: var(--paper); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.ex-en { font-family: var(--font-display); font-size: 18px; font-weight: 600; line-height: 1.35; color: var(--ink); }
+.ex-ko { font-size: 14.5px; color: var(--muted); }
+.ex .spk-row { margin-top: 6px; }
+.speak.sm { height: 40px; min-width: 40px; width: 40px; }
+.speak.slow.sm { width: auto; }
+.w-more .ex { align-items: flex-start; text-align: left; margin-bottom: 10px; }
+.feedback .ex { margin-top: 10px; background: var(--card); }
+.flash .prompt.en { font-family: var(--font-display); font-size: 22px; }

@@ -6,7 +6,7 @@
 
   // ───────── data ─────────
   var WORDS = window.NGSL.map(function (r, i) {
-    return { w: r[0], ko: r[1], def: r[2], i: i, sec: r[0][0].toUpperCase() };
+    return { w: r[0], ko: r[1], def: r[2], i: i, sec: r[0][0].toUpperCase(), ex: (window.NGSL_EX || {})[r[0]] || null };
   });
   var SECS = [];
   var bySec = {};
@@ -206,13 +206,15 @@
       if (pr && pr.catch) pr.catch(fail || function () {});
     } catch (e) { if (fail) fail(); }
   }
-  function speak(text, rate, onEnd) {
-    var failed = false, L = text[0].toUpperCase();
-    var fail = function () { if (failed) return; failed = true; deviceSpeak(text, rate || 1); if (onEnd) setTimeout(onEnd, 1200); };
-    var go = function (p) { if (p[text]) playSrc('data:audio/mpeg;base64,' + p[text], rate, onEnd, fail); else fail(); };
-    if (packs[L]) go(packs[L]); // already loaded: play inside the tap itself
-    else loadPack(L).then(go, fail);
+  function playClip(pack, key, sayText, rate, onEnd) {
+    var failed = false;
+    var fail = function () { if (failed) return; failed = true; deviceSpeak(sayText, rate || 1); if (onEnd) setTimeout(onEnd, 1200); };
+    var go = function (p) { if (p[key]) playSrc('data:audio/mpeg;base64,' + p[key], rate, onEnd, fail); else fail(); };
+    if (packs[pack]) go(packs[pack]); // already loaded: play inside the tap itself
+    else loadPack(pack).then(go, fail);
   }
+  function speak(text, rate, onEnd) { playClip(text[0].toUpperCase(), text, text, rate, onEnd); }
+  function speakEx(x, rate) { if (x && x.ex) playClip('ex-' + x.sec, x.w, x.ex[0], rate); }
   function canSpeak() { return true; }
   var SPK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
   function spkBtn(w) {
@@ -222,6 +224,16 @@
   function spkRow(w) {
     return '<div class="spk-row">' + spkBtn(w) + '<button class="speak slow" data-act="speak" data-rate="0.6" data-w="' + esc(w) + '" aria-label="' + esc(w) + ' 천천히 듣기">천천히</button></div>';
   }
+
+  // example sentence: the word marked, its translation, and playback
+  function wordRe(w) { return new RegExp('(^|[^A-Za-z])(' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')(?![A-Za-z])', w === 'I' ? '' : 'i'); }
+  function exHtml(x) {
+    if (!x.ex) return '';
+    return '<div class="ex"><p class="ex-en">' + esc(x.ex[0]).replace(wordRe(x.w), '$1<span class="hl">$2</span>') + '</p><p class="ex-ko">' + esc(x.ex[1]) + '</p>' +
+      '<div class="spk-row"><button class="speak sm" data-act="speak-ex" data-w="' + esc(x.w) + '" aria-label="예문 듣기">' + SPK + '</button>' +
+      '<button class="speak slow sm" data-act="speak-ex" data-rate="0.7" data-w="' + esc(x.w) + '" aria-label="예문 천천히 듣기">천천히</button></div></div>';
+  }
+  function clozeText(x) { return x.ex[0].replace(wordRe(x.w), '$1＿＿＿'); }
 
   // ───────── record my own voice (needs a microphone; not offered inside a Claude artifact) ─────────
   var canRecord = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder) && !window.claude;
@@ -341,6 +353,7 @@
     var cur = mode && (mode.type === 'quiz' ? mode.qs[mode.i] : mode.q && mode.q[mode.i]);
     var L = cur ? (cur.x || cur).sec : mode && mode.sec ? mode.sec : (!mode && r === 'words' && wordsUI.sec) || '';
     if (L) loadPack(L).catch(function () {});
+    if (cur && (mode.pick || mode.show || mode.ans)) loadPack('ex-' + (cur.x || cur).sec).catch(function () {});
   }
 
   function top(right) {
@@ -474,12 +487,12 @@
         '<button class="w-open" data-act="w-open" data-w="' + esc(x.w) + '" aria-expanded="' + open + '"><b>' + esc(x.w) + '</b>' +
         (r.s === 'm' ? '<span class="w-tag">복습 완료</span>' : r.s === 'k' ? '<span class="w-tag">아는 단어</span>' : '') + (r.n ? '<span class="w-tag">문장 있음</span>' : '') +
         '<br><span class="ko">' + esc(x.ko) + '</span><span class="def">' + esc(x.def) + '</span></button>' + spkBtn(x.w) + '</div>' +
-        (open ? '<div class="w-more">' + noteField(x.w) + '</div>' : '') + '</div>';
+        (open ? '<div class="w-more">' + exHtml(x) + noteField(x.w) + '</div>' : '') + '</div>';
     }).join('') : '<p class="empty">찾는 단어가 없어요. 검색어나 필터를 바꿔보세요.</p>';
   }
   function noteField(w) {
     var id = 'note-' + w;
-    return '<div class="note"><label for="' + esc(id) + '">이 단어가 들어간 문장</label><textarea id="' + esc(id) + '" data-note="' + esc(w) + '" placeholder="문장을 찾아 적고, 소리 내서 말해보세요">' + esc((state.w[w] || {}).n || '') + '</textarea></div>';
+    return '<div class="note"><label for="' + esc(id) + '">내 문장 만들어 보기</label><textarea id="' + esc(id) + '" data-note="' + esc(w) + '" placeholder="이 단어로 내 문장을 적고, 소리 내서 말해보세요">' + esc((state.w[w] || {}).n || '') + '</textarea></div>';
   }
 
   VIEWS.record = function () {
@@ -575,7 +588,7 @@
         '<p class="small muted kbd" style="text-align:center">키보드: ← 안 떠올라요 · → 바로 떠올라요</p>';
     } else {
       body += '<span class="verdict ' + m.pick + '">' + (m.pick === 'c' ? '체크했어요' : '아는 단어') + '</span>' +
-        '<p class="ko">' + esc(x.ko) + '</p><p class="def">' + esc(x.def) + '</p></div>' +
+        '<p class="ko">' + esc(x.ko) + '</p><p class="def">' + esc(x.def) + '</p>' + exHtml(x) + '</div>' +
         '<div class="btn-row">' + (m.pick === 'k' ? '<button class="btn" data-act="sort-flip">체크할게요</button>' : '<button class="btn" data-act="sort-flip">알던 단어예요</button>') +
         '<button class="btn primary" data-act="sort-next" data-focus>다음</button></div>';
     }
@@ -616,7 +629,7 @@
         '<button class="btn primary block" data-act="rev-show" data-focus>뜻 보기</button>';
     } else {
       body += '<span class="word"><span class="hl">' + esc(x.w) + '</span></span>' + spkRow(x.w) +
-        '<p class="ko">' + esc(x.ko) + '</p><p class="def">' + esc(x.def) + '</p>' +
+        '<p class="ko">' + esc(x.ko) + '</p><p class="def">' + esc(x.def) + '</p>' + exHtml(x) +
         (canRecord ? '<div class="recbox" id="recbox">' + recHtml() + '</div>' : '') + noteField(x.w) + '</div>' +
         '<div class="btn-row"><button class="btn mark" data-act="rev-no">아직이에요</button><button class="btn primary" data-act="rev-ok">기억났어요</button></div>';
     }
@@ -642,14 +655,15 @@
     return x.def.replace(new RegExp('\\b' + x.w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'gi'), '＿＿');
   }
   function buildQuiz(pool, n) {
-    var cyc = ['ko', 'def', 'ko', 'type', 'listen', 'ko', 'def', 'type', 'ko', 'def'];
+    var cyc = ['ko', 'cloze', 'ko', 'type', 'listen', 'def', 'cloze', 'type', 'ko', 'def'];
     return shuffle(pool).slice(0, n).map(function (x, i) {
       var type = cyc[i % cyc.length];
       if (type === 'listen' && !canSpeak()) type = 'ko';
       if (type === 'type' && x.w.length < 3) type = 'ko';
+      if (type === 'cloze' && !x.ex) type = 'def';
       var q = { x: x, type: type };
       if (type === 'ko' || type === 'listen') q.opts = shuffle([x].concat(distract(x, 'ko'))).map(function (y) { return { label: y.ko, ok: y === x }; });
-      if (type === 'def') q.opts = shuffle([x].concat(distract(x, 'w'))).map(function (y) { return { label: y.w, ok: y === x }; });
+      if (type === 'def' || type === 'cloze') q.opts = shuffle([x].concat(distract(x, 'w'))).map(function (y) { return { label: y.w, ok: y === x }; });
       return q;
     });
   }
@@ -701,6 +715,7 @@
     if (q.type === 'listen' && m.spoken !== m.i) { m.spoken = m.i; setTimeout(function () { speak(x.w); }, 250); }
     h += '<div class="flash" style="min-height:170px">';
     if (q.type === 'ko') h += '<p class="ask">이 단어의 뜻은?</p><span class="word">' + esc(x.w) + '</span>' + spkBtn(x.w);
+    if (q.type === 'cloze') h += '<p class="ask">빈칸에 들어갈 단어는?</p><p class="prompt en">' + esc(clozeText(x)) + '</p><p class="ex-ko">' + esc(x.ex[1]) + '</p>';
     if (q.type === 'def') h += '<p class="ask">이 설명에 맞는 단어는?</p><p class="prompt">' + esc(maskDef(x)) + '</p>';
     if (q.type === 'listen') h += '<p class="ask">듣고 뜻을 고르세요</p>' + spkBtn(x.w) + (a ? '<span class="word">' + esc(x.w) + '</span>' : '<p class="small muted">스피커를 누르면 다시 들려요</p><button class="btn ghost small" data-act="q-nosound">소리가 안 나요, 글자로 볼게요</button>');
     if (q.type === 'type') h += '<p class="ask">영어 단어를 직접 써보세요</p><p class="ko">' + esc(x.ko) + '</p><p class="def">' + esc(maskDef(x)) + '</p><p class="hint" aria-label="첫 글자 ' + esc(x.w[0]) + ', ' + x.w.length + '글자">' + esc(x.w[0]) + new Array(x.w.length).join(' _') + '</p>';
@@ -708,7 +723,7 @@
     if (q.opts) {
       h += '<div class="choices">' + q.opts.map(function (o, i) {
         var c = a ? (o.ok ? ' right' : a.picked === i ? ' wrong' : ' dim') : '';
-        return '<button class="choice' + (q.type === 'def' ? ' en' : '') + c + '" data-act="q-pick" data-i="' + i + '"' + (a ? ' disabled' : '') + '><span class="k">' + (i + 1) + '</span><span>' + esc(o.label) + '</span></button>';
+        return '<button class="choice' + (q.type === 'def' || q.type === 'cloze' ? ' en' : '') + c + '" data-act="q-pick" data-i="' + i + '"' + (a ? ' disabled' : '') + '><span class="k">' + (i + 1) + '</span><span>' + esc(o.label) + '</span></button>';
       }).join('') + '</div>';
     } else if (!a) {
       h += '<form class="type-row" data-form="q-type"><input class="field" id="q-input" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="영어 단어 입력" data-focus><button class="btn primary" type="submit">확인</button></form>' +
@@ -716,7 +731,7 @@
     }
     if (a) {
       h += '<div class="feedback ' + (a.ok ? 'ok' : 'no') + '" role="status"><b>' + (a.ok ? '정답이에요' : '아쉬워요') + '</b>' +
-        (q.type === 'type' && !a.ok && a.picked ? ' · 내가 쓴 답: ' + esc(a.picked) : '') + '<br><b class="w">' + esc(x.w) + '</b> — ' + esc(x.ko) + '<br><span class="small muted"><i>' + esc(x.def) + '</i></span></div>' +
+        (q.type === 'type' && !a.ok && a.picked ? ' · 내가 쓴 답: ' + esc(a.picked) : '') + '<br><b class="w">' + esc(x.w) + '</b> — ' + esc(x.ko) + '<br><span class="small muted"><i>' + esc(x.def) + '</i></span>' + exHtml(x) + '</div>' +
         '<button class="btn primary block" data-act="q-next" data-focus>' + (m.i + 1 >= m.qs.length ? '결과 보기' : '다음 문제') + '</button>';
     }
     return h;
@@ -725,6 +740,7 @@
   // ───────── actions ─────────
   var ACT = {
     speak: function (d) { speak(d.w, +d.rate || 1); return false; },
+    'speak-ex': function (d) { speakEx(byWord[d.w], +d.rate || 1); return false; },
     'rec-start': function () { recStart(); return false; },
     'rec-stop': function () { if (voice.on && voice.mr) voice.mr.stop(); return false; },
     'rec-play': function () { recPlay(); return false; },
@@ -780,7 +796,11 @@
     'q-next': function () { var m = mode; if (m.i + 1 >= m.qs.length) finishQuiz(); else { m.i++; m.ans = null; } },
     'w-filter': function (d) { wordsUI.filter = d.v; },
     'w-sec': function (d) { wordsUI.sec = d.v; },
-    'w-open': function (d) { wordsUI.open = wordsUI.open === d.w ? '' : d.w; renderWordList(); return false; },
+    'w-open': function (d) {
+      wordsUI.open = wordsUI.open === d.w ? '' : d.w;
+      if (wordsUI.open) loadPack('ex-' + byWord[d.w].sec).catch(function () {});
+      renderWordList(); return false;
+    },
     'w-toggle': function (d) {
       if (statusOf(d.w) === 'c') setKnown(d.w); else setChecked(d.w);
       bump(0, 0); renderWordList(); return false;
